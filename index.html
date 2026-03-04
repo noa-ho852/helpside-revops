@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Helpside RevOps Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07101f;
+  --surface:#0d1829;
+  --surface2:#121f33;
+  --border:rgba(0,196,154,.13);
+  --borderx:rgba(255,255,255,.06);
+  --accent:#00c49a;
+  --adim:rgba(0,196,154,.12);
+  --warm:#ff7840;
+  --wdim:rgba(255,120,64,.12);
+  --text:#dce8ff;
+  --muted:#5a6f94;
+  --dim:#2d3f5a;
+  --pos:#00df85;
+  --neg:#ff4f4f;
+  --neut:#ffbc42;
+  --font:'Archivo',sans-serif;
+  --mono:'IBM Plex Mono',monospace;
+}
+html{font-size:15px}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh}
+
+/* ─── HEADER ─── */
+.hdr{
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  padding:18px 32px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+}
+.hdr-l{display:flex;align-items:center;gap:16px}
+.logo-wrap{display:flex;align-items:center;gap:0;flex-shrink:0}
+.hdr-title{font-size:17px;font-weight:600;font-family:var(--mono);letter-spacing:-.5px;color:var(--text)}
+.hdr-sub{font-size:11px;color:var(--muted);font-family:var(--mono);margin-top:3px;letter-spacing:.5px}
+.hdr-r{display:flex;align-items:center;gap:16px}
+.dot{width:7px;height:7px;background:var(--pos);border-radius:50%;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.75)}}
+.aof{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:right;line-height:1.5}
+.aof b{color:var(--text)}
+
+/* ─── SCORECARD ─── */
+.scorecard{
+  background:var(--surface);border:1px solid var(--borderx);border-radius:12px;
+  padding:22px;margin-bottom:16px;
+}
+.sc-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.sc-title{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1.2px}
+.sc-meta{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.sc-meta b{color:var(--neut)}
+.sc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.sc-item{display:flex;flex-direction:column;gap:0}
+.sc-lbl{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+.sc-nums{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.sc-actual{font-family:var(--mono);font-size:26px;font-weight:600;letter-spacing:-1px;line-height:1}
+.sc-of{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.sc-target{font-family:var(--mono);font-size:13px;color:var(--muted);font-weight:600}
+/* bar + pace marker */
+.sc-track{position:relative;height:10px;background:var(--surface2);border-radius:5px;overflow:hidden;margin-bottom:8px}
+.sc-fill{height:100%;border-radius:5px}
+.sc-pace-marker{position:absolute;top:0;bottom:0;width:2px;background:var(--neut);opacity:.9}
+/* below-bar row */
+.sc-bar-labels{position:relative;height:18px;margin-bottom:6px}
+.sc-pct{font-family:var(--mono);font-size:11px;font-weight:600;position:absolute;left:0;top:1px}
+.sc-pace-lbl{font-family:var(--mono);font-size:10px;color:var(--neut);position:absolute;left:68.5%;top:1px;transform:translateX(-50%);white-space:nowrap;text-align:center}
+.sc-needed{font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:5px}
+.sc-sub{font-size:11px;color:var(--muted);font-family:var(--mono)}
+
+/* Annual goals bar at bottom of scorecard */
+.annual-row{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:16px;
+  margin-top:18px;padding-top:16px;border-top:1px solid var(--borderx);
+}
+.ann-item{}
+.ann-lbl{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.ann-track{height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;margin-bottom:5px}
+.ann-fill{height:100%;border-radius:3px;background:var(--accent);opacity:.7}
+.ann-nums{font-family:var(--mono);font-size:10px;color:var(--muted)}
+.ann-nums b{color:var(--text)}
+
+/* ─── LAYOUT ─── */
+.main{padding:24px 32px 48px;max-width:1640px;margin:0 auto}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.g21{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.g32{display:grid;grid-template-columns:3fr 2fr;gap:16px;margin-bottom:16px}
+
+/* ─── KPI CARDS ─── */
+.kpi{
+  background:var(--surface);border:1px solid var(--borderx);border-radius:12px;
+  padding:18px 22px;position:relative;overflow:hidden;transition:border-color .2s;
+}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--accent)}
+.kpi.warm::before{background:var(--warm)}
+.kpi.neut::before{background:var(--neut)}
+.kpi.pos::before{background:var(--pos)}
+.kpi:hover{border-color:var(--border)}
+.kpi-lbl{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:9px}
+.kpi-val{font-family:var(--mono);font-size:30px;font-weight:600;letter-spacing:-1px;line-height:1;margin-bottom:6px}
+.kpi-val.acc{color:var(--accent)}
+.kpi-val.wrm{color:var(--warm)}
+.kpi-val.neu{color:var(--neut)}
+.kpi-val.pos{color:var(--pos)}
+.kpi-sub{font-size:11px;color:var(--muted);font-family:var(--mono)}
+
+/* ─── CARDS ─── */
+.card{background:var(--surface);border:1px solid var(--borderx);border-radius:12px;padding:22px}
+.card-full{background:var(--surface);border:1px solid var(--borderx);border-radius:12px;padding:22px;margin-bottom:16px}
+
+/* ─── SECTION HEADERS ─── */
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.sh-title{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1.2px}
+.badge{
+  font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:4px;
+  background:var(--adim);color:var(--accent);
+}
+.badge.w{background:var(--wdim);color:var(--warm)}
+
+/* ─── CHART WRAPPERS ─── */
+.ch{position:relative;height:240px}
+.ch.tall{height:300px}
+
+/* ─── FUNNEL ─── */
+.funnel{display:flex;flex-direction:column;gap:9px}
+.fi-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+.fi-stage{font-size:11px;font-weight:600;color:var(--muted)}
+.fi-meta{font-family:var(--mono);font-size:10px;color:var(--dim)}
+.fi-track{height:26px;background:var(--surface2);border-radius:4px;overflow:hidden}
+.fi-fill{height:100%;border-radius:4px;display:flex;align-items:center;padding-left:10px}
+.fi-txt{font-family:var(--mono);font-size:11px;font-weight:600;color:#050e1a}
+
+/* ─── WIN RATE LIST ─── */
+.wrl{display:flex;flex-direction:column;gap:7px;overflow-y:auto;max-height:320px}
+.wri{display:flex;align-items:center;gap:8px}
+.wri-src{font-size:11px;color:var(--muted);min-width:155px;flex-shrink:0}
+.wri-track{flex:1;height:13px;background:var(--surface2);border-radius:3px;overflow:hidden}
+.wri-fill{height:100%;border-radius:3px}
+.wri-pct{font-family:var(--mono);font-size:11px;font-weight:600;min-width:33px;text-align:right}
+.wri-n{font-family:var(--mono);font-size:10px;color:var(--dim);min-width:48px;text-align:right}
+
+/* ─── REP TABLE ─── */
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;text-align:left;padding:8px 12px;border-bottom:1px solid var(--borderx)}
+.tbl th.r{text-align:right}
+.tbl td{padding:9px 12px;font-size:13px;border-bottom:1px solid var(--borderx)}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:rgba(255,255,255,.015)}
+.rep-name{font-weight:600;color:var(--text)}
+.mono-cell{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:right}
+.mono-cell.hi{color:var(--text)}
+.nb{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:10px;padding:2px 6px;border-radius:3px;margin-left:6px}
+.nb-g{background:rgba(0,223,133,.1);color:var(--pos)}
+.nb-y{background:rgba(255,188,66,.1);color:var(--neut)}
+.nb-r{background:rgba(255,79,79,.1);color:var(--neg)}
+.rate-wrap{display:flex;align-items:center;gap:8px}
+.rate-bar{flex:1;height:6px;background:var(--surface2);border-radius:3px;overflow:hidden}
+.rate-fill{height:100%;border-radius:3px}
+.rate-lbl{font-family:var(--mono);font-size:11px;font-weight:600;min-width:35px;text-align:right}
+
+/* ─── INSIGHT BOXES ─── */
+.ib{background:rgba(0,196,154,.06);border:1px solid var(--border);border-radius:8px;padding:11px 15px;margin-top:14px}
+.ib.w{background:rgba(255,120,64,.06);border-color:rgba(255,120,64,.2)}
+.ib-t{font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.ib-t.w{color:var(--warm)}
+.ib-b{font-size:12px;color:var(--muted);line-height:1.5}
+
+/* ─── PROJECTION ─── */
+.pj-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.pj-item{background:var(--surface2);border-radius:8px;padding:13px 15px}
+.pj-item.hi{border:1px solid var(--border);background:rgba(0,196,154,.04)}
+.pj-lbl{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px}
+.pj-val{font-family:var(--mono);font-size:20px;font-weight:600;letter-spacing:-.5px}
+.pj-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.divider{height:1px;background:var(--borderx);margin:18px 0}
+.q2-header{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px}
+.star{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:8px}
+
+/* ─── FOOTER ─── */
+.foot{text-align:center;padding:24px;font-size:11px;color:var(--dim);font-family:var(--mono);border-top:1px solid var(--borderx)}
+
+@media(max-width:1200px){
+  .kpi-row{grid-template-columns:1fr 1fr}
+  .g21,.g2,.g32{grid-template-columns:1fr}
+}
+@media(max-width:768px){
+  .main{padding:14px}
+  .hdr{padding:14px}
+  .kpi-row{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-l">
+    <div class="logo-wrap">
+      <img src="helpside.png" alt="Helpside" style="height:36px;width:auto;display:block;background:#fff;border-radius:6px;padding:4px 8px;">
+    </div>
+    <div style="width:1px;height:28px;background:rgba(255,255,255,.1);margin:0 4px"></div>
+    <div>
+      <div class="hdr-title">RevOps Command Center</div>
+      <div class="hdr-sub">LINDON, UT</div>
+    </div>
+  </div>
+  <div class="hdr-r">
+    <div class="dot"></div>
+    <div class="aof">
+      Data as of<br>
+      <b>March 3, 2026</b>
+    </div>
+  </div>
+</header>
+
+<main class="main">
+
+  <!-- Q1 SCORECARD -->
+  <div class="scorecard">
+    <div class="sc-header">
+      <div class="sc-title">Q1 2026 Scorecard — Investor Goal Tracking</div>
+      <div class="sc-meta"><b>68.5%</b> of Q1 elapsed (Mar 3 of 90 days) · Q1 targets from Dec 2026 Investor Deck</div>
+    </div>
+
+    <div class="sc-grid">
+      <!-- Revenue -->
+      <div class="sc-item">
+        <div class="sc-lbl">Revenue — Won Service Fees <span style="font-size:9px;font-weight:400;color:var(--accent);margin-left:4px;background:rgba(0,196,154,.12);padding:1px 5px;border-radius:3px">incl. rollover</span></div>
+        <div class="sc-nums">
+          <span class="sc-actual" style="color:#ff4f4f">$302.6K</span>
+          <span class="sc-of">of</span>
+          <span class="sc-target">$586.6K target</span>
+        </div>
+        <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:8px">$204.8K new wins + <b style="color:var(--neut)">$97.8K rollover</b> ($391K annual ÷ 4) = $302.6K total</div>
+        <div class="sc-track">
+          <div class="sc-fill" style="width:34.9%;background:var(--pos);opacity:.85"></div>
+          <div style="position:absolute;left:34.9%;top:0;bottom:0;width:16.7%;background:var(--neut);opacity:.75"></div>
+          <div class="sc-pace-marker" style="left:68.5%"></div>
+        </div>
+        <div class="sc-bar-labels">
+          <span class="sc-pct" style="color:#ff4f4f">51.6% achieved</span>
+          <span class="sc-pace-lbl">| 68.5% pace</span>
+        </div>
+        <div class="sc-needed">Need $284.1K more to hit Q1 target</div>
+        <div class="sc-sub">+Expected pipeline: $248.8K → 42.4% of target</div>
+      </div>
+
+      <!-- WSEs -->
+      <div class="sc-item">
+        <div class="sc-lbl">WSEs Won <span style="font-size:9px;font-weight:400;color:var(--accent);margin-left:4px;background:rgba(0,196,154,.12);padding:1px 5px;border-radius:3px">incl. Q4 rollover</span></div>
+        <div class="sc-nums">
+          <span class="sc-actual" style="color:var(--pos)">389</span>
+          <span class="sc-of">of</span>
+          <span class="sc-target">551 Q1 target · 3,500 annual</span>
+        </div>
+        <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:8px">217 new wins + <b style="color:var(--accent)">172 Q4 rollover</b> = 389 total</div>
+        <div class="sc-track">
+          <div class="sc-fill" style="width:39.4%;background:var(--pos);opacity:.85"></div>
+          <div style="position:absolute;left:39.4%;top:0;bottom:0;width:31.2%;background:var(--neut);opacity:.75"></div>
+          <div class="sc-pace-marker" style="left:68.5%"></div>
+        </div>
+        <div class="sc-bar-labels">
+          <span class="sc-pct" style="color:var(--pos)">70.6% achieved</span>
+          <span class="sc-pace-lbl">| 68.5% pace</span>
+        </div>
+        <div class="sc-needed" style="color:var(--pos)">✓ Ahead of pace — need 162 more to hit target</div>
+        <div class="sc-sub">+Expected pipeline: 565 WSEs → 102.5% of target (on track to beat)</div>
+      </div>
+
+      <!-- NAs -->
+      <div class="sc-item">
+        <div class="sc-lbl">Needs Audits Completed</div>
+        <div class="sc-nums">
+          <span class="sc-actual" style="color:#ff4f4f">163</span>
+          <span class="sc-of">of</span>
+          <span class="sc-target">532 Q1 target · 3,380 annual</span>
+        </div>
+        <div class="sc-track">
+          <div class="sc-fill" style="width:30.6%;background:#ff4f4f;opacity:.8"></div>
+          <div class="sc-pace-marker" style="left:68.5%"></div>
+        </div>
+        <div class="sc-bar-labels">
+          <span class="sc-pct" style="color:#ff4f4f">30.6% achieved</span>
+          <span class="sc-pace-lbl">| 68.5% pace</span>
+        </div>
+        <div class="sc-needed">Need 369 more NAs to hit Q1 target</div>
+        <div class="sc-sub">Prior year Q1: 46 NAs — currently 3.5× ahead of last year</div>
+      </div>
+    </div>
+
+    <!-- Annual pacing -->
+    <div style="margin-top:8px;margin-bottom:12px;font-family:var(--mono);font-size:10px;color:var(--dim);padding:6px 10px;background:rgba(255,255,255,.02);border-radius:4px;border-left:2px solid var(--border)">
+      Projection method: Q1 actual ÷ Q1 elapsed (68.5%) = Q1 projected end · then ÷ Q1's historical weight of annual (15.75% rev · 15.74% WSE · 15.74% NAs) — more accurate than linear run-rate since quarters are unequal
+    </div>
+    <div class="annual-row">
+      <div class="ann-item">
+        <div class="ann-lbl">Annual Revenue Pace · Goal: $3,725K</div>
+        <div class="ann-track"><div class="ann-fill" style="width:75%"></div></div>
+        <div class="ann-nums">$302.6K actual → Q1 proj ~$442K → <b>annual ~$2,804K (75% of goal)</b></div>
+      </div>
+      <div class="ann-item">
+        <div class="ann-lbl">Annual WSE Pace · Goal: 3,500</div>
+        <div class="ann-track"><div class="ann-fill" style="width:100%"></div></div>
+        <div class="ann-nums">389 actual → Q1 proj ~568 → <b>annual ~3,606 (103% of goal ✓)</b></div>
+      </div>
+      <div class="ann-item">
+        <div class="ann-lbl">Annual NAs Pace · Goal: 3,380</div>
+        <div class="ann-track"><div class="ann-fill" style="width:45%"></div></div>
+        <div class="ann-nums">163 actual → Q1 proj ~238 → <b>annual ~1,511 (45% of goal)</b></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI ROW -->
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-lbl">Active Pipeline Value</div>
+      <div class="kpi-val acc">$2.08M</div>
+      <div class="kpi-sub">1,393 deals · 36,223 WSE · excl. Stage 1</div>
+    </div>
+    <div class="kpi warm">
+      <div class="kpi-lbl">Q1 2026 Closed Won (so far)</div>
+      <div class="kpi-val wrm">$204,829</div>
+      <div class="kpi-sub">23 deals · 217 WSE · 68.9% of Q1 elapsed</div>
+    </div>
+    <div class="kpi neut">
+      <div class="kpi-lbl">2026 Leads Created (Jan–Feb)</div>
+      <div class="kpi-val neu">256</div>
+      <div class="kpi-sub">~128/mo avg · 7,388 WSE</div>
+    </div>
+    <div class="kpi pos">
+      <div class="kpi-lbl">2026 Needs Audits (Jan–Feb)</div>
+      <div class="kpi-val pos">157</div>
+      <div class="kpi-sub">61% lead→audit rate · 4,483 WSE</div>
+    </div>
+  </div>
+
+  <!-- ROW 1: Pipeline Forecast + Funnel -->
+  <div class="g32" style="direction:rtl">
+    <div class="card" style="direction:ltr">
+      <div class="sh">
+        <div class="sh-title">Active Pipeline Funnel</div>
+        <span class="badge">1,450 deals · all stages · weighted by close %</span>
+      </div>
+      <div class="funnel" id="funnel"></div>
+      <div id="funnelTotal" style="margin-top:10px;padding:10px 14px;background:rgba(0,196,154,.07);border:1px solid rgba(0,196,154,.2);border-radius:6px;display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:12px;font-weight:600;color:var(--muted)">TOTAL ACTIVE PIPELINE</span>
+        <span style="font-family:var(--mono);font-size:13px;color:var(--text)">$2.65M raw &nbsp;→&nbsp; <b style="color:var(--accent)">$649K weighted</b></span>
+      </div>
+      <div class="ib" style="margin-top:10px">
+        <div class="ib-t">⚠ Concentration Risk</div>
+        <div class="ib-b">84% of deals sit at Needs Audit — the widest and earliest stage. At 26% close rate, converting more NAs to Solution Presentation is the highest-leverage move to grow weighted pipeline.</div>
+      </div>
+    </div>
+    <div class="card" style="direction:ltr">
+      <div class="sh">
+        <div class="sh-title">Pipeline Forecast — Projected Closes by Quarter</div>
+        <span class="badge w">Stage-based timing · close % from Q1 Projections tab</span>
+      </div>
+      <!-- Coverage summary -->
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px">
+        <div class="pj-item hi">
+          <div class="pj-lbl">Total Active Pipeline</div>
+          <div class="pj-val">$2.65M</div>
+          <div class="pj-sub">1,450 deals · all stages</div>
+        </div>
+        <div class="pj-item hi">
+          <div class="pj-lbl">Weighted Forecast</div>
+          <div class="pj-val" style="color:var(--neut)">$649K</div>
+          <div class="pj-sub">close % applied per stage</div>
+        </div>
+        <div class="pj-item hi" style="border-color:rgba(255,79,79,.3)">
+          <div class="pj-lbl">Q2 Pipeline Coverage</div>
+          <div class="pj-val" style="color:var(--neg)">49%</div>
+          <div class="pj-sub">$285K of ~$587K target</div>
+        </div>
+      </div>
+      <div class="ch tall"><canvas id="waterfallChart"></canvas></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-top:14px">
+        <div class="pj-item hi">
+          <div class="pj-lbl">Q1 Remaining</div>
+          <div class="pj-val" style="color:var(--pos)">~$57K</div>
+          <div class="pj-sub">Closing + half of SP</div>
+        </div>
+        <div class="pj-item hi">
+          <div class="pj-lbl">Q2 Weighted</div>
+          <div class="pj-val" style="color:var(--neut)">~$285K</div>
+          <div class="pj-sub">SP tail + Doc + NA fast-movers</div>
+        </div>
+        <div class="pj-item">
+          <div class="pj-lbl">Q3 Weighted</div>
+          <div class="pj-val" style="color:var(--accent)">~$200K</div>
+          <div class="pj-sub">Doc tail + NA mid-cycle</div>
+        </div>
+        <div class="pj-item">
+          <div class="pj-lbl">Q4+ Weighted</div>
+          <div class="pj-val" style="color:var(--muted)">~$107K</div>
+          <div class="pj-sub">NA long-cycle tail</div>
+        </div>
+      </div>
+      <div style="margin-top:12px;padding:10px 14px;background:rgba(255,255,255,.03);border-radius:6px;border:1px solid rgba(255,255,255,.06);font-family:var(--mono);font-size:10px;color:var(--muted);line-height:1.8">
+        <b style="color:var(--dim)">Close %:</b>&nbsp; Connect <b>0%</b> &nbsp;·&nbsp; Needs Audit <b style="color:var(--text)">26%</b> <span style="color:var(--dim)">(Q1 tab · actual)</span> &nbsp;·&nbsp; Doc Collection <b style="color:var(--text)">37%</b> <span style="color:var(--dim)">(est.)</span> &nbsp;·&nbsp; Solution Pres <b style="color:var(--text)">48%</b> <span style="color:var(--dim)">(Q1 tab · actual)</span> &nbsp;·&nbsp; Closing <b style="color:var(--text)">65%</b> <span style="color:var(--dim)">(est.)</span><br>
+        <b style="color:var(--dim)">Timing:</b>&nbsp; Closing → Q1 &nbsp;·&nbsp; SP splits Q1/Q2 &nbsp;·&nbsp; Doc Collection → Q2 (20% Q3 tail) &nbsp;·&nbsp; Needs Audit spreads Q2–Q4
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 2: Leading Indicators + Pipeline by Source -->
+  <div class="g21">
+    <div class="card">
+      <div class="sh">
+        <div class="sh-title">Leading Indicators — 2025 vs 2026</div>
+        <span class="badge">* Mar 2026 = 3 days only</span>
+      </div>
+      <div class="ch"><canvas id="liChart"></canvas></div>
+      <p class="star">* March data through March 3, 2026 only — not comparable to full months</p>
+    </div>
+    <div class="card">
+      <div class="sh">
+        <div class="sh-title">Active Pipeline by Lead Source</div>
+        <span class="badge">Expected Revenue · Deal Count</span>
+      </div>
+      <div class="ch tall"><canvas id="psChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ROW 3: Closed Won + Win Rate -->
+  <div class="g2">
+    <div class="card">
+      <div class="sh">
+        <div class="sh-title">Closed Won by Quarter</div>
+        <span class="badge">Revenue · 2024–2026</span>
+      </div>
+      <div class="ch"><canvas id="cwChart"></canvas></div>
+      <div class="ib">
+        <div class="ib-t">📈 Q4 2025 Spike</div>
+        <div class="ib-b">Q4 2025 produced $1.08M across 88 deals — 3× the typical quarter. Likely driven by the new Broker channel ramping up (Broker win rate was 22% in 2025 on 245 closed deals vs 33% on just 15 in 2024 — far more volume).</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sh">
+        <div class="sh-title">Win Rate by Lead Source — 2024 vs 2025 vs 2026</div>
+        <span class="badge w">2026 = partial year</span>
+      </div>
+      <div class="ch tall"><canvas id="wrChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ROW 3: Rep Performance -->
+  <div class="card-full">
+    <div class="sh">
+      <div class="sh-title">Rep Performance — 2026 YTD (Jan 1 – Mar 3)</div>
+      <span class="badge w">Needs Audit Rate = Key Health Signal</span>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Rep</th>
+            <th class="r">Leads</th>
+            <th class="r">Needs Audits</th>
+            <th class="r">Solution Pres.</th>
+            <th class="r">WSE Created</th>
+            <th style="min-width:190px">Audit Conversion Rate</th>
+          </tr>
+        </thead>
+        <tbody id="repBody"></tbody>
+      </table>
+    </div>
+    <div class="ib w">
+      <div class="ib-t w">🔍 Needs Audit Audit</div>
+      <div class="ib-b">Samantha Reynolds leads 2026 with 38 new leads but only 13% convert to a Needs Audit — 33 prospects left un-discovered. Melissa Meyer (33%) and Rob Sandner (50%) also have significant room to improve first-contact→discovery conversion. Mike Burrahm (86%), Sam Cook (85%), and BDR Team (90%) are setting the benchmark.</div>
+    </div>
+  </div>
+
+
+</main>
+
+<footer class="foot">HELPSIDE · REVOPS COMMAND CENTER · DATA CURRENT AS OF 03/03/2026 · REFRESH WEEKLY WITH UPDATED PIPELINE TAB</footer>
+
+<script>
+Chart.defaults.color = '#5a6f94';
+Chart.defaults.font.family = "'IBM Plex Mono', monospace";
+Chart.defaults.font.size = 11;
+
+const TT = {
+  backgroundColor:'#0d1829',
+  borderColor:'rgba(0,196,154,.3)',
+  borderWidth:1,
+  titleColor:'#dce8ff',
+  bodyColor:'#5a6f94',
+  padding:10,
+};
+
+// ── LEADING INDICATORS ──
+new Chart(document.getElementById('liChart'),{
+  type:'bar',
+  data:{
+    labels:['January','February','March *'],
+    datasets:[
+      {
+        label:'Leads 2025',
+        data:[32,27,28],
+        backgroundColor:'rgba(0,196,154,.25)',
+        borderColor:'rgba(0,196,154,.5)',
+        borderWidth:1,
+        borderRadius:4,
+        borderSkipped:false,
+      },
+      {
+        label:'Leads 2026',
+        data:[126,130,6],
+        backgroundColor:'rgba(0,196,154,.8)',
+        borderRadius:4,
+        borderSkipped:false,
+      },
+      {
+        label:'NAs 2025',
+        data:[24,21,22],
+        backgroundColor:'rgba(255,188,66,.25)',
+        borderColor:'rgba(255,188,66,.5)',
+        borderWidth:1,
+        borderRadius:4,
+        borderSkipped:false,
+      },
+      {
+        label:'NAs 2026',
+        data:[77,80,4],
+        backgroundColor:'rgba(255,188,66,.8)',
+        borderRadius:4,
+        borderSkipped:false,
+      },
+      {
+        label:'Solution Pres 2025',
+        data:[18,7,13],
+        backgroundColor:'rgba(255,120,64,.25)',
+        borderColor:'rgba(255,120,64,.5)',
+        borderWidth:1,
+        borderRadius:4,
+        borderSkipped:false,
+      },
+      {
+        label:'Solution Pres 2026',
+        data:[22,22,2],
+        backgroundColor:'rgba(255,120,64,.8)',
+        borderRadius:4,
+        borderSkipped:false,
+      },
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{
+      legend:{position:'top',labels:{usePointStyle:true,pointStyle:'rect',padding:14,color:'#5a6f94'}},
+      tooltip:{...TT,callbacks:{
+        afterLabel:(c)=>{
+          const wse={
+            'Leads Created':[3501,3887,107],
+            'Needs Audits':[2053,2430,19],
+            'Solution Presentations':[228,410,9],
+          };
+          const d=wse[c.dataset.label];
+          return d?`WSE: ${d[c.dataIndex].toLocaleString()}`:undefined;
+        }
+      }}
+    },
+    scales:{
+      x:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#5a6f94'},border:{color:'rgba(255,255,255,.06)'}},
+      y:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#5a6f94'},border:{color:'rgba(255,255,255,.06)'}},
+    }
+  }
+});
+
+// ── FUNNEL ──
+const funnelData=[
+  {stage:'1 — Connect',deals:57,rev:569134,wse:2582,color:'#5a6f94',prob:'0%',probLabel:'0%',actual:true,weighted:0},
+  {stage:'2 — Needs Audit/Discovery',deals:1224,rev:1357189,wse:31056,color:'#ffbc42',prob:'26%',probLabel:'26%',actual:true,weighted:Math.round(1357189*0.2626)},
+  {stage:'3 — Doc Collection/Quoting',deals:128,rev:530437,wse:3866,color:'#4a9eff',prob:'37%',probLabel:'~37%',actual:false,weighted:Math.round(530437*0.37)},
+  {stage:'4 — Solution Presentation',deals:24,rev:163730,wse:884,color:'#ff7840',prob:'48%',probLabel:'48%',actual:true,weighted:Math.round(163730*0.4757)},
+  {stage:'5 — Closing Interactions',deals:17,rev:28217,wse:417,color:'#00df85',prob:'65%',probLabel:'~65%',actual:false,weighted:Math.round(28217*0.65)},
+];
+const maxD=1224;
+const fEl=document.getElementById('funnel');
+funnelData.forEach(f=>{
+  const pct=Math.max(3,(f.deals/maxD*100));
+  const actTag=f.actual
+    ?`<span style="font-family:var(--mono);font-size:9px;padding:1px 5px;border-radius:3px;background:rgba(0,196,154,.15);color:var(--accent);margin-left:4px">actual</span>`
+    :`<span style="font-family:var(--mono);font-size:9px;padding:1px 5px;border-radius:3px;background:rgba(255,255,255,.05);color:var(--dim);margin-left:4px">est.</span>`;
+  const probBadge=`<span style="font-family:var(--mono);font-size:10px;padding:1px 6px;border-radius:3px;background:rgba(255,255,255,.07);color:var(--neut);margin-left:6px">${f.probLabel} close</span>${actTag}`;
+  const wtdStr=f.weighted>0?`<b style="color:var(--accent)">$${Math.round(f.weighted/1000)}K wtd</b>`:`<span style="color:var(--dim)">$0 wtd</span>`;
+  const d=document.createElement('div');
+  d.innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px">
+      <span style="font-size:11px;font-weight:600;color:var(--muted)">${f.stage}${probBadge}</span>
+      <span style="font-family:var(--mono);font-size:10px;color:var(--dim)">${f.deals} deals · $${(f.rev/1000).toFixed(0)}K → ${wtdStr}</span>
+    </div>
+    <div style="height:26px;background:var(--surface2);border-radius:4px;overflow:hidden;margin-bottom:6px">
+      <div style="width:${pct}%;height:100%;background:${f.color};border-radius:4px;display:flex;align-items:center;padding-left:10px">
+        <span style="font-family:var(--mono);font-size:11px;font-weight:600;color:#050e1a">${f.deals}</span>
+      </div>
+    </div>`;
+  fEl.appendChild(d);
+});
+
+// ── CLOSED WON BY QUARTER ──
+const cwQ=['Q1\'24','Q2\'24','Q3\'24','Q4\'24','Q1\'25','Q2\'25','Q3\'25','Q4\'25','Q1\'26*'];
+const cwRev=[258559,604837,384670,406285,289355,111656,341389,1081455,204829];
+const cwDeals=[33,43,27,31,22,15,25,88,23];
+const cwWSE=[310,1221,521,679,387,147,438,1225,217];
+const cwColors=cwQ.map((l,i)=>{
+  if(i===8)return 'rgba(255,120,64,.75)';
+  if(i===7)return 'rgba(0,223,133,.8)';
+  return 'rgba(0,196,154,.4)';
+});
+new Chart(document.getElementById('cwChart'),{
+  type:'bar',
+  data:{
+    labels:cwQ,
+    datasets:[{label:'Revenue',data:cwRev,backgroundColor:cwColors,borderRadius:4,borderSkipped:false}]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{
+      legend:{display:false},
+      tooltip:{...TT,callbacks:{
+        label:c=>`Revenue: $${c.raw.toLocaleString()}`,
+        afterLabel:c=>`Deals: ${cwDeals[c.dataIndex]}  ·  WSE: ${cwWSE[c.dataIndex]}`,
+      }}
+    },
+    scales:{
+      x:{grid:{display:false},ticks:{color:'#5a6f94'},border:{color:'rgba(255,255,255,.06)'}},
+      y:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#5a6f94',callback:v=>'$'+(v/1000).toFixed(0)+'K'},border:{color:'rgba(255,255,255,.06)'}},
+    }
+  }
+});
+
+// ── WIN RATE BY SOURCE × YEAR (grouped bar) ──
+const wrSources=['Sister Co.','Ref. Client','Former Client','Pitch & Miss','Call In','Web','Broker','Cold Call','Inside Sales','Ref. Channel','Networking'];
+const wr2024=   [80,          61,           11,             64,            28,       31,    33,       10,          0,             26,            0];
+const wr2025=   [80,          30,           60,             21,            23,       35,    22,       27,          4,             11,            20];
+const wr2026=   [100,         80,           100,            33,            33,       16,    6,        0,           1,             0,             0];
+
+new Chart(document.getElementById('wrChart'),{
+  type:'bar',
+  data:{
+    labels:wrSources,
+    datasets:[
+      {label:'2024',data:wr2024,backgroundColor:'rgba(0,196,154,.65)',borderRadius:3,borderSkipped:false},
+      {label:'2025',data:wr2025,backgroundColor:'rgba(255,188,66,.65)',borderRadius:3,borderSkipped:false},
+      {label:'2026*',data:wr2026,backgroundColor:'rgba(255,120,64,.65)',borderRadius:3,borderSkipped:false},
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{
+      legend:{position:'top',labels:{usePointStyle:true,pointStyle:'rect',color:'#5a6f94',padding:12}},
+      tooltip:{...TT,callbacks:{
+        label:c=>`${c.dataset.label}: ${c.raw}%`,
+      }}
+    },
+    scales:{
+      x:{grid:{display:false},ticks:{color:'#5a6f94',maxRotation:35,minRotation:30},border:{color:'rgba(255,255,255,.06)'}},
+      y:{
+        grid:{color:'rgba(255,255,255,.04)'},
+        ticks:{color:'#5a6f94',callback:v=>v+'%'},
+        border:{color:'rgba(255,255,255,.06)'},
+        max:110,
+      }
+    }
+  }
+});
+
+function rc(r){return r>=70?'#00df85':r>=50?'#ffbc42':'#ff4f4f'}
+
+// ── REP TABLE ──
+const repData=[
+  {name:'BDR Team',leads:10,na:9,sp:0,wse:76,r:90},
+  {name:'Mike Burrahm',leads:28,na:24,sp:12,wse:870,r:86},
+  {name:'Sam Cook',leads:13,na:11,sp:1,wse:480,r:85},
+  {name:'Dave Ashby',leads:22,na:18,sp:10,wse:314,r:82},
+  {name:'Sam Te',leads:14,na:10,sp:4,wse:419,r:71},
+  {name:'Eli Blair',leads:21,na:15,sp:4,wse:641,r:71},
+  {name:'Mike Jensen',leads:16,na:11,sp:4,wse:305,r:69},
+  {name:'Mark Knudsen',leads:23,na:15,sp:1,wse:470,r:65},
+  {name:'Trevor Miller',leads:16,na:10,sp:1,wse:994,r:63},
+  {name:'Rob Sandner',leads:28,na:14,sp:1,wse:700,r:50},
+  {name:'Melissa Meyer',leads:24,na:8,sp:1,wse:1044,r:33},
+  {name:'Samantha Reynolds',leads:38,na:5,sp:0,wse:894,r:13},
+];
+const tbody=document.getElementById('repBody');
+repData.forEach(rep=>{
+  const c=rc(rep.r);
+  const nb=rep.r>=70?'<span class="nb nb-g">Strong</span>':rep.r>=50?'<span class="nb nb-y">Monitor</span>':'<span class="nb nb-r">Alert</span>';
+  const tr=document.createElement('tr');
+  tr.innerHTML=`
+    <td><span class="rep-name">${rep.name}</span>${nb}</td>
+    <td class="mono-cell hi">${rep.leads}</td>
+    <td class="mono-cell hi">${rep.na}</td>
+    <td class="mono-cell">${rep.sp}</td>
+    <td class="mono-cell">${rep.wse.toLocaleString()}</td>
+    <td>
+      <div class="rate-wrap">
+        <div class="rate-bar"><div class="rate-fill" style="width:${rep.r}%;background:${c}"></div></div>
+        <span class="rate-lbl" style="color:${c}">${rep.r}%</span>
+      </div>
+    </td>`;
+  tbody.appendChild(tr);
+});
+
+// ── PIPELINE BY SOURCE ──
+const psData=[
+  {s:'Inside Sales',d:225,r:553438},
+  {s:'Cold Call',d:266,r:497164},
+  {s:'Broker',d:57,r:416703},
+  {s:'Ref. Channel Partner',d:34,r:301605},
+  {s:'Referral – Client',d:116,r:162806},
+  {s:'Web',d:38,r:137474},
+  {s:'Referral – Other',d:66,r:109555},
+  {s:'Ref. Personal Network',d:19,r:80791},
+  {s:'Other',d:133,r:74784},
+  {s:'Call In',d:58,r:70602},
+  {s:'Pitch & Miss',d:17,r:64510},
+  {s:'Networking',d:97,r:61920},
+].sort((a,b)=>b.r-a.r);
+
+const PC=['#00c49a','#ffbc42','#ff7840','#4a9eff','#00df85','#ff4f4f','#c084fc','#38bdf8','#fb923c','#a3e635','#f472b6','#94a3b8'];
+new Chart(document.getElementById('psChart'),{
+  type:'bar',
+  data:{
+    labels:psData.map(d=>d.s),
+    datasets:[
+      {
+        label:'Expected Revenue',
+        data:psData.map(d=>d.r),
+        backgroundColor:psData.map((_,i)=>PC[i%PC.length]+'bb'),
+        borderRadius:4,borderSkipped:false,
+        yAxisID:'y',
+      },
+      {
+        label:'Deal Count',
+        data:psData.map(d=>d.d),
+        type:'line',
+        borderColor:'rgba(255,255,255,.35)',
+        backgroundColor:'transparent',
+        pointBackgroundColor:'rgba(255,255,255,.55)',
+        pointRadius:4,tension:.3,
+        yAxisID:'y2',
+      }
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{
+      legend:{position:'top',labels:{usePointStyle:true,color:'#5a6f94',padding:12}},
+      tooltip:{...TT}
+    },
+    scales:{
+      x:{grid:{display:false},ticks:{color:'#5a6f94',maxRotation:38,minRotation:32},border:{color:'rgba(255,255,255,.06)'}},
+      y:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#5a6f94',callback:v=>'$'+(v/1000).toFixed(0)+'K'},border:{color:'rgba(255,255,255,.06)'},position:'left'},
+      y2:{grid:{display:false},ticks:{color:'#3d4f6e'},border:{color:'rgba(255,255,255,.04)'},position:'right'},
+    }
+  }
+});
+// ── QUARTERLY PIPELINE FORECAST ──
+// Close %: Connect 0% | NA 26% (Q1 tab actual) | Doc 37% (est.) | SP 48% (Q1 tab actual) | Closing 65% (est.)
+// Timing:  Closing→Q1 | SP splits 50/50 Q1/Q2 | Doc 80% Q2/20% Q3 | NA 25% Q2/45% Q3/30% Q4+
+// Weighted: Closing $18K | SP $78K | Doc $196K | NA $357K → Total $649K
+new Chart(document.getElementById('waterfallChart'),{
+  type:'bar',
+  data:{
+    labels:['Q1 Remaining','Q2 2026','Q3 2026','Q4+ 2026'],
+    datasets:[
+      {
+        label:'Closing — 65% (est.)',
+        data:[18,0,0,0],
+        backgroundColor:'rgba(0,223,133,.8)',
+        borderRadius:4,borderSkipped:false,
+      },
+      {
+        label:'Solution Pres — 48% (actual)',
+        data:[39,39,0,0],
+        backgroundColor:'rgba(255,120,64,.8)',
+        borderRadius:4,borderSkipped:false,
+      },
+      {
+        label:'Doc Collection — 37% (est.)',
+        data:[0,157,39,0],
+        backgroundColor:'rgba(74,158,255,.8)',
+        borderRadius:4,borderSkipped:false,
+      },
+      {
+        label:'Needs Audit — 26% (actual)',
+        data:[0,89,160,107],
+        backgroundColor:'rgba(255,188,66,.7)',
+        borderRadius:4,borderSkipped:false,
+      },
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{
+      legend:{position:'top',labels:{usePointStyle:true,pointStyle:'rect',color:'#5a6f94',padding:10,font:{size:10}}},
+      tooltip:{...TT,callbacks:{
+        label:c=>`${c.dataset.label}: $${c.raw}K`,
+        footer:items=>{
+          const total=items.reduce((s,i)=>s+i.raw,0);
+          return `Total: $${total}K weighted`;
+        }
+      }}
+    },
+    scales:{
+      x:{stacked:true,grid:{display:false},ticks:{color:'#5a6f94'},border:{color:'rgba(255,255,255,.06)'}},
+      y:{stacked:true,grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#5a6f94',callback:v=>'$'+v+'K'},border:{color:'rgba(255,255,255,.06)'}},
+    }
+  }
+});
+</script>
+</body>
+</html>
